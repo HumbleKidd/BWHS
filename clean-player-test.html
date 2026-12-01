@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BWHS Clean Player Test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15"></script>
+<style>
+  :root {
+    --bg: #07080d;
+    --surface: #111318;
+    --border: rgba(255,255,255,0.08);
+    --text: #f0f0f5;
+    --muted: #8b8fa3;
+    --accent: #7c5cfc;
+    --glow: rgba(124,92,252,0.3);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Outfit', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse 70% 50% at 50% -20%, rgba(124,92,252,0.12), transparent);
+    pointer-events: none;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 32px 16px 60px; position: relative; z-index: 1; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+  .logo { font-weight: 800; font-size: 1.2rem; letter-spacing: -0.3px; }
+  .logo span { color: var(--accent); }
+  .badge { font-size: 11px; font-weight: 600; background: rgba(124,92,252,0.15); color: #c4b5fd; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(124,92,252,0.3); }
+  h1 { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.8px; margin-bottom: 6px; }
+  .sub { color: var(--muted); margin-bottom: 24px; font-size: 0.95rem; }
+  .controls {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .controls input, .controls select {
+    background: #0c0e14;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    outline: none;
+  }
+  .controls input:focus, .controls select:focus { border-color: var(--accent); }
+  .controls input[type="text"] { flex: 1; min-width: 180px; }
+  .controls button {
+    background: linear-gradient(135deg, var(--accent), #9333ea);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 22px;
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 16px var(--glow);
+  }
+  .controls button:hover { filter: brightness(1.08); }
+  .player-wrap {
+    background: #000;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    aspect-ratio: 16/9;
+    position: relative;
+  }
+  video { width: 100%; height: 100%; background: #000; }
+  .status {
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--muted);
+    min-height: 1.4em;
+  }
+  .status.error { color: #f87171; }
+  .status.ok { color: #34d399; }
+  .note {
+    margin-top: 20px;
+    font-size: 12px;
+    color: #5a5e73;
+    line-height: 1.5;
+  }
+  @media (max-width: 600px) {
+    .controls { flex-direction: column; }
+    .controls button { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">BWHS <span>Clean Player</span></div>
+    <div class="badge">Test Page</div>
+  </header>
+
+  <h1>Ad-free stream test</h1>
+  <p class="sub">Extracts the real HLS from VixSrc and plays it cleanly. No iframes, no popups.</p>
+
+  <div class="controls">
+    <select id="type">
+      <option value="movie">Movie</option>
+      <option value="tv">TV Show</option>
+    </select>
+    <input id="tmdb" type="text" placeholder="TMDB ID (e.g. 786892)" value="786892">
+    <input id="season" type="text" placeholder="Season" value="1" style="width:80px; display:none;">
+    <input id="episode" type="text" placeholder="Episode" value="1" style="width:80px; display:none;">
+    <button onclick="loadStream()">Play Clean</button>
+  </div>
+
+  <div class="player-wrap">
+    <video id="video" controls playsinline></video>
+  </div>
+
+  <div class="status" id="status">Ready. Enter a TMDB ID and hit Play.</div>
+
+  <p class="note">
+    This is a private test page. It does not affect the main BWHS site.<br>
+    Streams are fetched via public CORS proxies for testing. Tokens expire quickly, so re-click Play if it fails.
+  </p>
+</div>
+
+<script>
+const PROXY = "https://corsproxy.io/?";
+const VIX = "https://vixsrc.to";
+
+document.getElementById("type").addEventListener("change", (e) => {
+  const isTv = e.target.value === "tv";
+  document.getElementById("season").style.display = isTv ? "block" : "none";
+  document.getElementById("episode").style.display = isTv ? "block" : "none";
+});
+
+function setStatus(msg, type = "") {
+  const el = document.getElementById("status");
+  el.textContent = msg;
+  el.className = "status " + type;
+}
+
+async function fetchViaProxy(url) {
+  const res = await fetch(PROXY + encodeURIComponent(url));
+  if (!res.ok) throw new Error("Proxy failed: " + res.status);
+  return res.text();
+}
+
+async function extractVixSrc(tmdbId, type, season, episode) {
+  setStatus("Fetching VixSrc API...");
+  const apiPath = type === "movie"
+    ? `/api/movie/${tmdbId}`
+    : `/api/tv/${tmdbId}/${season}/${episode}`;
+  const apiHtml = await fetchViaProxy(VIX + apiPath);
+  let embedPath;
+  try {
+    const json = JSON.parse(apiHtml);
+    embedPath = json.src;
+  } catch {
+    throw new Error("API did not return JSON");
+  }
+  if (!embedPath) throw new Error("No embed path in API response");
+
+  const embedUrl = embedPath.startsWith("http") ? embedPath : VIX + embedPath;
+  setStatus("Loading embed page...");
+  const embedHtml = await fetchViaProxy(embedUrl);
+
+  const token = embedHtml.match(/token["']\s*:\s*["']([^"']+)/)?.[1];
+  const expires = embedHtml.match(/expires["']\s*:\s*["']([^"']+)/)?.[1];
+  const playlist = embedHtml.match(/url\s*:\s*["']([^"']+)/)?.[1];
+
+  if (!token || !expires || !playlist) {
+    throw new Error("Could not extract token / expires / playlist from embed");
+  }
+
+  const sep = playlist.includes("?") ? "&" : "?";
+  let master = `${playlist}${sep}token=${token}&expires=${expires}&h=1`;
+  // Ensure .m3u8 if path looks like /playlist/123
+  if (master.includes("/playlist/") && !master.includes(".m3u8")) {
+    master = master.replace(/(\/playlist\/[^/?]+)/, "$1.m3u8");
+  }
+  return master;
+}
+
+let hls;
+function playM3u8(url) {
+  const video = document.getElementById("video");
+  if (hls) { hls.destroy(); hls = null; }
+  if (Hls.isSupported()) {
+    hls = new Hls({ enableWorker: true, lowLatencyMode: false });
+    hls.loadSource(url);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      setStatus("Playing (clean HLS)", "ok");
+      video.play().catch(() => {});
+    });
+    hls.on(Hls.Events.ERROR, (e, data) => {
+      if (data.fatal) {
+        setStatus("HLS error: " + (data.details || data.type), "error");
+      }
+    });
+  } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+    video.src = url;
+    video.play().catch(() => {});
+    setStatus("Playing (native HLS)", "ok");
+  } else {
+    setStatus("HLS not supported in this browser", "error");
+  }
+}
+
+async function loadStream() {
+  const type = document.getElementById("type").value;
+  const tmdb = document.getElementById("tmdb").value.trim();
+  const season = document.getElementById("season").value.trim() || "1";
+  const episode = document.getElementById("episode").value.trim() || "1";
+  if (!tmdb) { setStatus("Enter a TMDB ID", "error"); return; }
+
+  try {
+    setStatus("Extracting stream...");
+    const m3u8 = await extractVixSrc(tmdb, type, season, episode);
+    setStatus("Got playlist, loading player...");
+    playM3u8(m3u8);
+  } catch (err) {
+    setStatus("Failed: " + err.message, "error");
+    console.error(err);
+  }
+}
+</script>
+</body>
+</html>
