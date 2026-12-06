@@ -76,7 +76,7 @@
       function currentWatching() {
         var t = document.title || "";
         if (t && t.indexOf("BWHS") !== -1) {
-          t = t.replace(/\s*[·\-|]\s*BWHS.*$/i, "").replace(/^BWHS\s*[-\u2013\u2014]\s*/i, "").trim();
+          t = t.replace(/\s*[·\-|]\s*BWHS.*$/i, "").replace(/^BWHS\s*[-–—]\s*/i, "").trim();
         }
         if (t && t.length > 2 && t !== "Loading Feature..." && t !== "Loading Player...") return t.slice(0, 100);
         var el = document.querySelector("#playerPageTitle, .player-title-main, .hero-title, #heroTitle, .film-title");
