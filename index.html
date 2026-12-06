@@ -28,13 +28,20 @@
   <link rel="preconnect" href="https://image.tmdb.org" />
   <link rel="preconnect" href="https://api.themoviedb.org" />
   <link rel="preconnect" href="https://vixsrc.to" crossorigin />
+  <link rel="preconnect" href="https://vidlink.pro" crossorigin />
+  <link rel="preconnect" href="https://vidrock.net" crossorigin />
+  <link rel="preconnect" href="https://vaplayer.ru" crossorigin />
+  <link rel="preconnect" href="https://cinesrc.st" crossorigin />
   <link rel="dns-prefetch" href="https://vixsrc.to" />
+  <link rel="dns-prefetch" href="https://vidlink.pro" />
+  <link rel="dns-prefetch" href="https://vidrock.net" />
+  <link rel="dns-prefetch" href="https://vaplayer.ru" />
+  <link rel="dns-prefetch" href="https://cinesrc.st" />
   <link rel="dns-prefetch" href="https://vidbolt.xyz" />
   <link rel="dns-prefetch" href="https://vidapi.ru" />
   <link rel="dns-prefetch" href="https://vidsrc.xyz" />
   <link rel="dns-prefetch" href="https://moviesapi.club" />
   <link rel="dns-prefetch" href="https://vidcore.org" />
-  <link rel="dns-prefetch" href="https://vidlink.pro" />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
@@ -6383,14 +6390,14 @@
         'primaryColor=' + VIXSRC_PRIMARY,
         'secondaryColor=' + VIXSRC_SECONDARY,
         'skin=vixsrc',
-        'canPlayFHD=1',
-        'quality=2160',
-        'maxQuality=2160',
-        'res=2160'
+        'canPlayFHD=0',
+        'quality=720',
+        'maxQuality=720',
+        'res=720'
       ].join('&');
     }
     function hdQuery(extra) {
-      const base = ['autoplay=1', 'autoPlay=true', 'quality=2160', 'maxQuality=2160', 'res=2160', 'q=2160'];
+      const base = ['autoplay=1', 'autoPlay=true', 'quality=720', 'maxQuality=720', 'res=720', 'q=720'];
       if (extra) base.push(extra);
       return base.join('&');
     }
@@ -13104,16 +13111,16 @@
       switch (providerName) {
         case 'vidapi':
           return isTv
-            ? `https://vaplayer.ru/embed/tv/${id}/${s}/${e}?theme=disney&skin=disney&primaryColor=0063e5&color=0063e5&autoplay=1&lang=en&quality=1080`
-            : `https://vaplayer.ru/embed/movie/${id}?theme=disney&skin=disney&primaryColor=0063e5&color=0063e5&autoplay=1&lang=en&quality=1080`;
+            ? `https://vaplayer.ru/embed/tv/${id}/${s}/${e}?theme=disney&skin=disney&primaryColor=0063e5&color=0063e5&autoplay=1&lang=en&quality=720`
+            : `https://vaplayer.ru/embed/movie/${id}?theme=disney&skin=disney&primaryColor=0063e5&color=0063e5&autoplay=1&lang=en&quality=720`;
         case 'cinesrc':
           return isTv
-            ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}&autoplay=true&muted=false&controls=true&autonext=true&autoskip=true&color=%230063e5&quality=1080`
-            : `https://cinesrc.st/embed/movie/${id}?autoplay=true&muted=false&controls=true&autonext=true&autoskip=true&color=%230063e5&quality=1080`;
+            ? `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}&autoplay=true&muted=false&controls=true&autonext=true&autoskip=true&color=%230063e5&quality=720`
+            : `https://cinesrc.st/embed/movie/${id}?autoplay=true&muted=false&controls=true&autonext=true&autoskip=true&color=%230063e5&quality=720`;
         case 'vidrock':
           return isTv
-            ? `https://vidrock.net/tv/${id}/${s}/${e}?autoplay=1&lang=en&theme=disney&color=0063e5&quality=1080`
-            : `https://vidrock.net/movie/${id}?autoplay=1&lang=en&theme=disney&color=0063e5&quality=1080`;
+            ? `https://vidrock.net/tv/${id}/${s}/${e}?autoplay=1&lang=en&theme=disney&color=0063e5&quality=720`
+            : `https://vidrock.net/movie/${id}?autoplay=1&lang=en&theme=disney&color=0063e5&quality=720`;
 
         case 'vidsrc':
           return isTv
@@ -13137,8 +13144,8 @@
 
         case 'vidlink':
           return isTv
-            ? `https://vidlink.pro/tv/${id}/${s}/${e}?primaryColor=4f46e5&autoplay=true&autoPlay=true&muted=false&mute=0&volume=1&next=1&quality=2160&maxQuality=2160`
-            : `https://vidlink.pro/movie/${id}?primaryColor=4f46e5&autoplay=true&autoPlay=true&muted=false&mute=0&volume=1&next=1&quality=2160&maxQuality=2160`;
+            ? `https://vidlink.pro/tv/${id}/${s}/${e}?primaryColor=4f46e5&autoplay=true&autoPlay=true&muted=false&mute=0&volume=1&next=1&quality=720&maxQuality=720`
+            : `https://vidlink.pro/movie/${id}?primaryColor=4f46e5&autoplay=true&autoPlay=true&muted=false&mute=0&volume=1&next=1&quality=720&maxQuality=720`;
 
         case 'vixsrc':
           return isTv
