@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Private Browser</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #0f0f0f; color: #eee; padding: 16px; }
+  h1 { font-size: 1.4rem; margin-bottom: 12px; color: #ff69b4; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  select, input, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #333; background: #1a1a1a; color: #fff; font-size: 1rem; }
+  button { background: #ff69b4; color: #000; font-weight: 600; cursor: pointer; }
+  button:hover { background: #ff85c1; }
+  #results { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .card { background: #1a1a1a; border-radius: 10px; overflow: hidden; cursor: pointer; transition: transform 0.15s; }
+  .card:hover { transform: scale(1.03); }
+  .card img { width: 100%; height: 140px; object-fit: cover; background: #222; }
+  .card .info { padding: 8px; }
+  .card .title { font-size: 0.9rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .meta { font-size: 0.75rem; color: #aaa; margin-top: 4px; }
+  #status { margin: 12px 0; color: #aaa; }
+  #player { position: fixed; inset: 0; background: #000; display: none; z-index: 100; }
+  #player iframe, #player video { width: 100%; height: 100%; border: 0; }
+  #close { position: absolute; top: 12px; right: 12px; background: #ff69b4; color: #000; border: 0; padding: 8px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; z-index: 101; }
+</style>
+</head>
+<body>
+<h1>Private — Pornhub + XHamster</h1>
+<div class="controls">
+  <select id="site">
+    <option value="pornhub">Pornhub</option>
+    <option value="xhamster">XHamster</option>
+  </select>
+  <input id="q" type="search" placeholder="Search..." autofocus>
+  <button id="go">Search</button>
+</div>
+<div id="status"></div>
+<div id="results"></div>
+<div id="player">
+  <button id="close">Close</button>
+  <iframe id="frame" allowfullscreen></iframe>
+</div>
+<script>
+const PROXY = 'https://api.allorigins.win/raw?url=';
+const sources = {
+  pornhub: {
+    search: q => `https://www.pornhub.com/video/search?search=${encodeURIComponent(q)}`,
+    parse: html => {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const cards = [...doc.querySelectorAll('.pcVideoListItem, .videoBox, li.pcVideoListItem')];
+      return cards.slice(0, 40).map(el => {
+        const a = el.querySelector('a');
+        const img = el.querySelector('img');
+        const title = el.querySelector('.title a, .videoTitle')?.textContent?.trim() || a?.title || 'Video';
+        const href = a?.href || '';
+        const thumb = img?.src || img?.dataset?.src || img?.dataset?.thumb || '';
+        const dur = el.querySelector('.duration, .videoDuration')?.textContent?.trim() || '';
+        return { title, href: href.startsWith('http') ? href : 'https://www.pornhub.com' + href, thumb, dur };
+      }).filter(v => v.href && v.thumb);
+    }
+  },
+  xhamster: {
+    search: q => `https://xhamster.com/search/${encodeURIComponent(q)}`,
+    parse: html => {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const cards = [...doc.querySelectorAll('.thumb-list__item, .video-thumb')];
+      return cards.slice(0, 40).map(el => {
+        const a = el.querySelector('a');
+        const img = el.querySelector('img');
+        const title = el.querySelector('.video-thumb-info__name, .title')?.textContent?.trim() || a?.title || 'Video';
+        const href = a?.href || '';
+        const thumb = img?.src || img?.dataset?.src || '';
+        const dur = el.querySelector('.duration, .thumb-image-container__duration')?.textContent?.trim() || '';
+        return { title, href: href.startsWith('http') ? href : 'https://xhamster.com' + href, thumb, dur };
+      }).filter(v => v.href && v.thumb);
+    }
+  }
+};
+
+const siteEl = document.getElementById('site');
+const qEl = document.getElementById('q');
+const status = document.getElementById('status');
+const results = document.getElementById('results');
+const player = document.getElementById('player');
+const frame = document.getElementById('frame');
+
+document.getElementById('go').onclick = search;
+qEl.onkeydown = e => { if (e.key === 'Enter') search(); };
+document.getElementById('close').onclick = () => { player.style.display = 'none'; frame.src = ''; };
+
+async function search() {
+  const site = siteEl.value;
+  const q = qEl.value.trim();
+  if (!q) return;
+  status.textContent = 'Loading…';
+  results.innerHTML = '';
+  try {
+    const url = sources[site].search(q);
+    const res = await fetch(PROXY + encodeURIComponent(url));
+    const html = await res.text();
+    const videos = sources[site].parse(html);
+    status.textContent = videos.length ? `${videos.length} results` : 'No results (site may have blocked or changed layout)';
+    results.innerHTML = videos.map(v => `
+      <div class="card" data-href="${v.href}">
+        <img src="${v.thumb}" loading="lazy" alt="">
+        <div class="info">
+          <div class="title">${v.title}</div>
+          <div class="meta">${v.dur || site}</div>
+        </div>
+      </div>
+    `).join('');
+    document.querySelectorAll('.card').forEach(c => {
+      c.onclick = () => {
+        const href = c.dataset.href;
+        // Prefer embed where possible
+        let embed = href;
+        if (site === 'pornhub' && href.includes('viewkey=')) {
+          const key = href.match(/viewkey=([^&]+)/)?.[1];
+          if (key) embed = `https://www.pornhub.com/embed/${key}`;
+        }
+        frame.src = embed;
+        player.style.display = 'block';
+      };
+    });
+  } catch (e) {
+    status.textContent = 'Error: ' + e.message + ' (try again or check proxy)';
+  }
+}
+</script>
+</body>
+</html>
