@@ -8,5 +8,6 @@ Allow: /stats.html
 
 # Discourage crawling of clone or temporary folders if any
 Disallow: /clone/
+Disallow: /x9k2m7/
 
 Sitemap: https://bwhs.online/sitemap.xml
