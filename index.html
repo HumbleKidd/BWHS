@@ -1,15 +1,27 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+
 <script>
+// Force-clear any old service worker and caches on every load
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function() {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function(err) {
-      console.warn('SW registration failed:', err);
-    });
+  navigator.serviceWorker.getRegistrations().then(regs => {
+    regs.forEach(reg => reg.unregister());
+  });
+  if (window.caches) {
+    caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
+  }
+}
+// Listen for SW self-destruct message
+if (navigator.serviceWorker) {
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data && e.data.type === 'SW_UNREGISTERED_RELOAD') {
+      location.reload();
+    }
   });
 }
 </script>
+
 
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png">
@@ -6475,7 +6487,7 @@ if ('serviceWorker' in navigator) {
 
 
     const sessionCache = {};
-    const TMDB_LS_TTL = 12 * 60 * 60 * 1000;
+    const TMDB_LS_TTL = 2 * 60 * 1000; // 2 minutes only — always prefer fresh catalogs
     function tmdbLsKey(url) {
       return 'bwhs_c:' + url.replace('https://api.themoviedb.org/3/', '');
     }
