@@ -5221,24 +5221,41 @@ if (navigator.serviceWorker) {
 
 
 /* ===== Mobile Search Improvements (final override) ===== */
-@media (max-width: 900px) {
+@media (max-width: 768px) {
+  .header-inner {
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 8px 12px 10px !important;
+  }
+  /* Keep logo + nav controls on the top row */
+  .history-nav-controls,
+  .mobile-brand,
+  .header-actions {
+    order: 1 !important;
+  }
+  /* Search sits cleanly on its own line under the logo */
   .search-box {
+    order: 2 !important;
     flex: 1 0 100% !important;
     max-width: none !important;
     width: 100% !important;
-    order: 99 !important;
-    margin-top: 8px !important;
+    margin-top: 6px !important;
+    margin-bottom: 2px !important;
   }
   .search-box input {
-    font-size: 1.05rem !important;
-    min-height: 48px !important;
-    padding: 12px 50px 12px 16px !important;
+    font-size: 0.95rem !important;
+    min-height: 40px !important;
+    height: 40px !important;
+    padding: 8px 44px 8px 14px !important;
     border: 1.5px solid #000000 !important;
+    border-radius: 20px !important;
   }
   .search-submit-btn {
-    width: 36px !important;
-    height: 36px !important;
-    right: 6px !important;
+    width: 30px !important;
+    height: 30px !important;
+    right: 5px !important;
+    font-size: 0.75rem !important;
   }
 }
 /* ===== End Mobile Search Improvements ===== */
@@ -14740,4 +14757,11 @@ body.player-fs-active.fs-chrome-on [role="button"] {
 
 </body>
 </html>
+
+
+
+
+
+
+
 
