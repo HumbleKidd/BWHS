@@ -1021,15 +1021,13 @@ if (navigator.serviceWorker) {
 
     @media (max-width: 768px) {
       .search-suggestions {
-        position: fixed;
-        left: 10px;
-        right: 10px;
-        top: 58px;
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        right: 0;
         width: auto;
         max-width: none;
-        max-height: min(62vh, 480px);
-        mask-image: none;
-        -webkit-mask-image: none;
+        max-height: min(55vh, 420px);
         z-index: 2000;
       }
       .suggestion-title {
